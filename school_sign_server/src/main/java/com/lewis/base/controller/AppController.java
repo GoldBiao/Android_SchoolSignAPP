@@ -365,15 +365,24 @@ public class AppController {
         Matcher m = p.matcher(str);
         return m.replaceAll("").trim();
     }
-    //添加签到
+    //添加签到（含防重复签到校验，避免 MyBatis getRecord 查出多条报错）
     @RequestMapping(value = "/addRecord",method = RequestMethod.POST)
     public ComResult  addRecord(Integer sid,String time,Integer kid) throws Exception {
 
         ComResult result = new ComResult<>();
+        Srecord query = new Srecord();
+        query.setSid(sid);
+        query.setKid(kid);
+        if (srecordMapper.getRecord(query) != null) {
+            result.setCode(0);
+            result.setMsg("请勿重复签到");
+            return result;
+        }
+
         Srecord srecord = new Srecord();
-       srecord.setTime(time);
-       srecord.setSid(sid);
-       srecord.setKid(kid);
+        srecord.setTime(time);
+        srecord.setSid(sid);
+        srecord.setKid(kid);
         int i = srecordMapper.insert(srecord);
         if (i==1){
             result.setMsg("签到成功");
