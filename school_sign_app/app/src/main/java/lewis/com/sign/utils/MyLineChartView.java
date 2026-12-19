@@ -19,7 +19,7 @@ import java.text.DecimalFormat;
 import java.util.ArrayList;
 import java.util.List;
 
-import io.reactivex.annotations.Nullable;
+import androidx.annotation.Nullable;
 
 public class MyLineChartView extends View {
 

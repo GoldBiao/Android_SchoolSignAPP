@@ -3,60 +3,57 @@ package lewis.com.sign.utils;
 import android.app.Activity;
 import android.app.Dialog;
 import android.os.Bundle;
-import android.support.annotation.NonNull;
 import android.view.Gravity;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
-import android.widget.AdapterView;
 import android.widget.ImageView;
 import android.widget.ListView;
 import android.widget.TextView;
+
+import androidx.annotation.NonNull;
 
 import java.util.List;
 
 import lewis.com.sign.R;
 
-
 public class TypeDialog extends Dialog implements View.OnClickListener {
-    private View view;
-    private Activity context;
+    private final View view;
+    private final Activity context;
     private onSelectListener listener;
-    private TextView title;
-    private ImageView close;
-    private ListView listView;
 
     public TypeDialog(@NonNull Activity context) {
         super(context, R.style.DialogSty);
         this.context = context;
-        view = View.inflate(context, R.layout.dialog_type,null);
+        view = View.inflate(context, R.layout.dialog_type, null);
     }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(view);//这行一定要写在前面
-        setCancelable(true);//点击外部不可dismiss
+        setContentView(view);
+        setCancelable(true);
         setCanceledOnTouchOutside(true);
         Window window = this.getWindow();
-        window.setGravity(Gravity.BOTTOM);
-        WindowManager.LayoutParams params = window.getAttributes();
-        params.width = WindowManager.LayoutParams.MATCH_PARENT;
-        params.height = (int) (window.getWindowManager().getDefaultDisplay().getHeight()*0.5);
-        window.setAttributes(params);
-        getWindow().setWindowAnimations(R.style.dialog_ani);
+        if (window != null) {
+            window.setGravity(Gravity.BOTTOM);
+            WindowManager.LayoutParams params = window.getAttributes();
+            params.width = WindowManager.LayoutParams.MATCH_PARENT;
+            params.height = (int) (context.getResources().getDisplayMetrics().heightPixels * 0.5);
+            window.setAttributes(params);
+            window.setWindowAnimations(R.style.dialog_ani);
+        }
     }
 
     public void setContent(String s1, final List<String> list) {
-        title=view.findViewById(R.id.title);
-        close=view.findViewById(R.id.close);
+        TextView title = view.findViewById(R.id.title);
+        ImageView close = view.findViewById(R.id.close);
         title.setText(s1);
         close.setOnClickListener(this);
-        listView=view.findViewById(R.id.listView);
-        listView.setAdapter(new DialogSelectAdapter(context,list));
-        listView.setOnItemClickListener(new AdapterView.OnItemClickListener() {
-            @Override
-            public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
+        ListView listView = view.findViewById(R.id.listView);
+        listView.setAdapter(new DialogSelectAdapter(context, list));
+        listView.setOnItemClickListener((parent, itemView, position, id) -> {
+            if (listener != null) {
                 listener.onSelect(list.get(position));
             }
         });
@@ -64,19 +61,16 @@ public class TypeDialog extends Dialog implements View.OnClickListener {
 
     @Override
     public void onClick(View v) {
-        switch (v.getId()){
-            case R.id.close:
-                dismiss();
-                break;
-            default:
+        if (v.getId() == R.id.close) {
+            dismiss();
         }
     }
 
-    public void setListener(onSelectListener listener){
-        this.listener=listener;
+    public void setListener(onSelectListener listener) {
+        this.listener = listener;
     }
 
     public interface onSelectListener {
-        public void onSelect(String model);
+        void onSelect(String model);
     }
 }
