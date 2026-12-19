@@ -19,7 +19,7 @@ import lewis.com.sign.databinding.FrgMineBinding;
 import lewis.com.sign.ui.act.LoginActivity;
 import lewis.com.sign.ui.act.SetAct;
 import lewis.com.sign.ui.act.UserInfoAct;
-import lewis.com.sign.utils.ACache;
+import lewis.com.sign.utils.SessionManager;
 import lewis.com.sign.utils.Contance;
 import lewis.com.sign.utils.HttpHelper;
 
@@ -41,7 +41,7 @@ public class MineFrg extends BaseFragment<FrgMineBinding> {
         binding.tvSet.setOnClickListener(v -> jumpAct(SetAct.class));
         binding.tvExit.setOnClickListener(v -> {
             if (getActivity() != null) {
-                ACache.get(getActivity()).clear();
+                SessionManager.clear(getActivity());
             }
             jumpAct(LoginActivity.class);
             if (mActivity != null) {

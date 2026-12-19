@@ -9,7 +9,7 @@ import lewis.com.sign.MainActivity;
 import lewis.com.sign.base.BaseActivity;
 import lewis.com.sign.bean.Login;
 import lewis.com.sign.databinding.ActWelBinding;
-import lewis.com.sign.utils.ACache;
+import lewis.com.sign.utils.SessionManager;
 
 // 欢迎页面
 public class WelcomAct extends BaseActivity<ActWelBinding> {
@@ -31,7 +31,7 @@ public class WelcomAct extends BaseActivity<ActWelBinding> {
             if (isFinishing() || isDestroyed()) {
                 return;
             }
-            Login.DataBean cachedUser = (Login.DataBean) ACache.get(WelcomAct.this).getAsObject("userbean");
+            Login.DataBean cachedUser = SessionManager.getUser(WelcomAct.this);
             Class<?> target = (cachedUser == null) ? LoginActivity.class : MainActivity.class;
             startActivity(new Intent(WelcomAct.this, target));
             finish();

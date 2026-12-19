@@ -18,7 +18,7 @@ import lewis.com.sign.MainActivity;
 import lewis.com.sign.base.BaseActivity;
 import lewis.com.sign.bean.Login;
 import lewis.com.sign.databinding.ActLoginBinding;
-import lewis.com.sign.utils.ACache;
+import lewis.com.sign.utils.SessionManager;
 import lewis.com.sign.utils.Contance;
 import lewis.com.sign.utils.HttpHelper;
 
@@ -96,7 +96,7 @@ public class LoginActivity extends BaseActivity<ActLoginBinding> {
                 Login login = new Gson().fromJson(response, Login.class);
                 if (login != null && login.data != null) {
                     toast("登录成功");
-                    ACache.get(LoginActivity.this).put("userbean", login.data);
+                    SessionManager.saveUser(LoginActivity.this, login.data);
                     jumpAct(MainActivity.class);
                     finish();
                 } else {

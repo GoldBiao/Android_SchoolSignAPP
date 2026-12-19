@@ -14,7 +14,7 @@ import androidx.fragment.app.Fragment;
 import androidx.viewbinding.ViewBinding;
 
 import lewis.com.sign.bean.Login;
-import lewis.com.sign.utils.ACache;
+import lewis.com.sign.utils.SessionManager;
 
 public abstract class BaseFragment<VB extends ViewBinding> extends Fragment {
 
@@ -28,7 +28,7 @@ public abstract class BaseFragment<VB extends ViewBinding> extends Fragment {
         super.onCreate(savedInstanceState);
         mActivity = getActivity();
         if (mActivity != null) {
-            userbean = (Login.DataBean) ACache.get(mActivity).getAsObject("userbean");
+            userbean = SessionManager.getUser(mActivity);
         }
     }
 

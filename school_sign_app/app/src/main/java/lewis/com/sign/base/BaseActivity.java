@@ -15,7 +15,7 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.viewbinding.ViewBinding;
 
 import lewis.com.sign.bean.Login;
-import lewis.com.sign.utils.ACache;
+import lewis.com.sign.utils.SessionManager;
 
 public abstract class BaseActivity<VB extends ViewBinding> extends AppCompatActivity {
 
@@ -27,7 +27,7 @@ public abstract class BaseActivity<VB extends ViewBinding> extends AppCompatActi
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         EdgeToEdge.enable(this);
         super.onCreate(savedInstanceState);
-        userbean = (Login.DataBean) ACache.get(this).getAsObject("userbean");
+        userbean = SessionManager.getUser(this);
         binding = inflateBinding(getLayoutInflater());
         setContentView(binding.getRoot());
 
