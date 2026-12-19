@@ -1,51 +1,42 @@
 server:
-  port: 8080
+  port: ${SERVER_PORT:8080}
+
 web:
-#  文件上传路径
-  upload-path: D:/demo/res
+  # 文件上传目录（默认项目根目录下 uploads，可通过环境变量 UPLOAD_PATH 覆盖）
+  upload-path: ${UPLOAD_PATH:./uploads}
+
+baidu:
+  face:
+    # 请替换为你在百度智能云控制台申请的 API Key / Secret Key（或通过环境变量注入）
+    api-key: ${BAIDU_FACE_API_KEY:YOUR_BAIDU_API_KEY}
+    secret-key: ${BAIDU_FACE_SECRET_KEY:YOUR_BAIDU_SECRET_KEY}
+    group-id: ${BAIDU_FACE_GROUP_ID:sign}
 
 spring:
   datasource:
-    name: test
     driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://localhost:3306/db_school_sign?useUnicode=true&characterEncoding=UTF-8&useTimezone=true&serverTimezone=GMT%2b8
-    username: root
-    password: 123456
-  thymeleaf:
-    prefix: classpath:/templates/
-    suffix: .html
-    mode: LEGACYHTML5
-    encoding: UTF-8
-    content: text/html
-    cache: false
+    url: ${DB_URL:jdbc:mysql://localhost:3306/db_school_sign?useUnicode=true&characterEncoding=UTF-8&useTimezone=true&serverTimezone=GMT%2b8}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:123456}
   servlet:
     multipart:
       enabled: true
-      max-file-size: 200MB
-      max-request-size: 200MB
+      max-file-size: 20MB
+      max-request-size: 20MB
   mvc:
     static-path-pattern: /**
   resources:
-    static-locations: classpath:/META-INF/resources/,classpath:/resources/,classpath:/static/,classpath:/public/,file:${web.upload-path}
+    static-locations: classpath:/META-INF/resources/,classpath:/resources/,classpath:/static/,classpath:/public/,file:${web.upload-path}/
   jackson:
-      date-format: yyyy-MM-dd HH:mm:ss #如果使用字符串表示，用这行设置格式
-      timezone: GMT+8
-      serialization:
-        write-dates-as-timestamps: true #使用时间戳，使用数值timestamp表示日期
+    date-format: yyyy-MM-dd HH:mm:ss
+    timezone: GMT+8
+    serialization:
+      write-dates-as-timestamps: true
 
 mybatis:
   mapper-locations: classpath*:mybatis/mapper/*.xml
   configuration:
-    map-underscore-to-camel-cas: true
+    map-underscore-to-camel-case: true
     call-setters-on-nulls: true
     cache-enabled: true
   type-aliases-package: com.lewis.base.entity
-
-pagehelper:
-  helperDialect: mysql
-  reasonable: true
-  supportMethodsArguments: true
-  params: count=countSql
-
-
-
