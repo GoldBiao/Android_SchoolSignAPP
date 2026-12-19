@@ -1,98 +1,106 @@
 package lewis.com.sign.ui.frg;
 
-import android.content.Context;
-import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.LayoutInflater;
-import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
-import android.widget.TextView;
 
-import com.youth.banner.Banner;
-import com.youth.banner.BannerConfig;
-import com.youth.banner.Transformer;
-import com.youth.banner.loader.ImageLoader;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.recyclerview.widget.RecyclerView;
 
-import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 
-import butterknife.BindView;
-import butterknife.ButterKnife;
-import butterknife.OnClick;
-import butterknife.Unbinder;
 import lewis.com.sign.R;
 import lewis.com.sign.base.BaseFragment;
+import lewis.com.sign.databinding.FrgHomeBinding;
 import lewis.com.sign.ui.act.KechengListAct;
 import lewis.com.sign.ui.act.KechengTjAct;
 import lewis.com.sign.ui.act.RecordAct;
-import lewis.com.sign.ui.act.SignTjAct;
 import lewis.com.sign.ui.act.XuankeAct;
 
-/**
- * Created by Administrator on 2019/12/11.
- */
-//
-public class HomeFrg extends BaseFragment {
+public class HomeFrg extends BaseFragment<FrgHomeBinding> {
 
+    private final List<Integer> bannerImages = Arrays.asList(R.drawable.b1, R.drawable.b2, R.drawable.b3);
+    private final Handler bannerHandler = new Handler(Looper.getMainLooper());
+    private final Runnable bannerAutoScroll = new Runnable() {
+        @Override
+        public void run() {
+            if (binding != null && !bannerImages.isEmpty()) {
+                int next = (binding.bannerPager.getCurrentItem() + 1) % bannerImages.size();
+                binding.bannerPager.setCurrentItem(next, true);
+                bannerHandler.postDelayed(this, 3000);
+            }
+        }
+    };
 
-    @BindView(R.id.tv_title)
-    TextView tvTitle;
-    @BindView(R.id.banner)
-    Banner banner;
-
+    @NonNull
+    @Override
+    protected FrgHomeBinding inflateBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container) {
+        return FrgHomeBinding.inflate(inflater, container, false);
+    }
 
     @Override
-    public View initView(LayoutInflater inflater, ViewGroup container) {
-        return inflater.inflate(R.layout.frg_home, container, false);
-    }
+    protected void initView() {
+        binding.header.tvTitle.setText("首页");
+        binding.bannerPager.setAdapter(new BannerAdapter(bannerImages));
 
+        binding.llXk.setOnClickListener(v -> jumpAct(XuankeAct.class));
+        binding.llFace.setOnClickListener(v -> jumpAct(KechengListAct.class));
+        binding.llRecord.setOnClickListener(v -> jumpAct(RecordAct.class));
+        binding.llTj.setOnClickListener(v -> jumpAct(KechengTjAct.class));
+    }
 
     @Override
-    public void initData() {
-        super.initData();
-        tvTitle.setText("首页");
-        initBanner();
+    public void onResume() {
+        super.onResume();
+        bannerHandler.removeCallbacks(bannerAutoScroll);
+        bannerHandler.postDelayed(bannerAutoScroll, 3000);
     }
-    private void initBanner(){
-        ArrayList<Integer> imgs = new ArrayList<>();
-        imgs.add(R.drawable.b1);
-        imgs.add(R.drawable.b2);
-        imgs.add(R.drawable.b3);
-        banner.setImages(imgs);
-        banner.setImageLoader(new ImageLoadBanner());
-        banner.setDelayTime(1000);
-        banner.isAutoPlay(true);
-        banner.setIndicatorGravity(BannerConfig.CENTER);
-        banner.setBannerAnimation(Transformer.Accordion);
-        banner.setBannerStyle(BannerConfig.CIRCLE_INDICATOR);
-        banner.start();
 
+    @Override
+    public void onPause() {
+        super.onPause();
+        bannerHandler.removeCallbacks(bannerAutoScroll);
     }
-    class ImageLoadBanner extends ImageLoader {
+
+    private static class BannerAdapter extends RecyclerView.Adapter<BannerAdapter.BannerHolder> {
+        private final List<Integer> images;
+
+        BannerAdapter(List<Integer> images) {
+            this.images = images;
+        }
+
+        @NonNull
+        @Override
+        public BannerHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            ImageView iv = new ImageView(parent.getContext());
+            iv.setLayoutParams(new ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT));
+            iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            return new BannerHolder(iv);
+        }
 
         @Override
-        public void displayImage(Context context, Object path, ImageView imageView) {
-            imageView.setImageResource(Integer.parseInt(path.toString()));
+        public void onBindViewHolder(@NonNull BannerHolder holder, int position) {
+            holder.imageView.setImageResource(images.get(position));
         }
-    }
 
+        @Override
+        public int getItemCount() {
+            return images.size();
+        }
 
+        static class BannerHolder extends RecyclerView.ViewHolder {
+            final ImageView imageView;
 
-
-    @OnClick({R.id.ll_xk, R.id.ll_face, R.id.ll_record, R.id.ll_tj})
-    public void onViewClicked(View view) {
-        switch (view.getId()) {
-            case R.id.ll_xk:
-                jumpAct(XuankeAct.class);
-                break;
-            case R.id.ll_face:
-                jumpAct(KechengListAct.class);
-                break;
-            case R.id.ll_record:
-                jumpAct(RecordAct.class);
-                break;
-            case R.id.ll_tj:
-                jumpAct(KechengTjAct.class);
-                break;
+            BannerHolder(@NonNull ImageView itemView) {
+                super(itemView);
+                this.imageView = itemView;
+            }
         }
     }
 }

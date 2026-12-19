@@ -1,67 +1,45 @@
 package lewis.com.sign.ui.act;
 
 import android.os.Bundle;
-import android.os.Handler;
-import androidx.appcompat.widget.LinearLayoutManager;
-import androidx.appcompat.widget.RecyclerView;
-import android.util.Log;
+import android.view.LayoutInflater;
 import android.view.View;
-import android.widget.ImageView;
-import android.widget.TextView;
 
-import com.chad.library.adapter.base.BaseQuickAdapter;
-import com.chad.library.adapter.base.BaseViewHolder;
-import com.google.gson.Gson;
-import com.zhy.http.okhttp.OkHttpUtils;
-import com.zhy.http.okhttp.callback.StringCallback;
+import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.LinearLayoutManager;
 
 import java.util.ArrayList;
 import java.util.List;
 
-import butterknife.BindView;
-import butterknife.OnClick;
 import lewis.com.sign.R;
 import lewis.com.sign.base.BaseActivity;
+import lewis.com.sign.databinding.ActListBinding;
 import lewis.com.sign.utils.SimpleAdapter;
-import okhttp3.Call;
 
-public class KechengTjAct extends BaseActivity {
-    @BindView(R.id.iv_back)
-    ImageView ivBack;
-    @BindView(R.id.tv_title)
-    TextView tvTitle;
-    @BindView(R.id.recycler)
-    RecyclerView recycler;
-    private List<String> beanList=new ArrayList<>();
+public class KechengTjAct extends BaseActivity<ActListBinding> {
+
+    private final List<String> beanList = new ArrayList<>();
     private SimpleAdapter<String> adapter;
 
+    @NonNull
     @Override
-    public int intiLayout() {
-        return R.layout.act_list;
+    protected ActListBinding inflateBinding(@NonNull LayoutInflater inflater) {
+        return ActListBinding.inflate(inflater);
     }
 
     @Override
     public void initView() {
-        tvTitle.setText("课程统计");
-        ivBack.setVisibility(View.VISIBLE);
-        recycler.setLayoutManager(new LinearLayoutManager(this));
-        //给列表绑定adapter并渲染数据
-        adapter = new SimpleAdapter<String>(R.layout.item_kecheng, beanList, new SimpleAdapter.ConVert<String>() {
-            @Override
-            public void convert(final BaseViewHolder helper, String dataBean) {
+        binding.header.tvTitle.setText("课程统计");
+        binding.header.ivBack.setVisibility(View.VISIBLE);
+        binding.header.ivBack.setOnClickListener(v -> finish());
 
-                helper.setText(R.id.tv_name,dataBean);
-
-            }
-        });
-        recycler.setAdapter(adapter);
-        adapter.setOnItemClickListener(new BaseQuickAdapter.OnItemClickListener() {
-            @Override
-            public void onItemClick(BaseQuickAdapter adapter, View view, int position) {
-                Bundle bundle=new Bundle();
-                bundle.putString("name",beanList.get(position));
-                jumpAct(SignTjAct.class,bundle);
-            }
+        binding.recycler.setLayoutManager(new LinearLayoutManager(this));
+        adapter = new SimpleAdapter<>(R.layout.item_kecheng, beanList, (helper, dataBean) ->
+                helper.setText(R.id.tv_name, dataBean));
+        binding.recycler.setAdapter(adapter);
+        adapter.setOnItemClickListener((view, position) -> {
+            Bundle bundle = new Bundle();
+            bundle.putString("name", beanList.get(position));
+            jumpAct(SignTjAct.class, bundle);
         });
     }
 
@@ -74,11 +52,5 @@ public class KechengTjAct extends BaseActivity {
         beanList.add("软件工程理论");
         beanList.add("软件理论");
         adapter.notifyDataSetChanged();
-    }
-
-
-    @OnClick(R.id.iv_back)
-    public void onViewClicked() {
-        finish();
     }
 }
