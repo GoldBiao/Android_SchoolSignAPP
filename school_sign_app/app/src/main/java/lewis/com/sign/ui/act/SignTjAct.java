@@ -58,6 +58,7 @@ public class SignTjAct extends BaseActivity<ActListBinding> {
             helper.setText(R.id.tv_wdnum, "未到次数：" + dataBean.wdnum);
         });
         binding.recycler.setAdapter(adapter);
+        binding.swipeRefresh.setOnRefreshListener(this::getdata);
 
         binding.header.tvRight.setOnClickListener(view -> {
             Bundle bundle = new Bundle();
@@ -71,11 +72,17 @@ public class SignTjAct extends BaseActivity<ActListBinding> {
         getdata();
     }
 
+    private void updateEmptyState() {
+        binding.tvEmpty.setVisibility(beanList.isEmpty() ? View.VISIBLE : View.GONE);
+    }
+
     private void getdata() {
         if (userbean == null || kname == null) {
+            binding.swipeRefresh.setRefreshing(false);
+            updateEmptyState();
             return;
         }
-        beanList.clear();
+        binding.swipeRefresh.setRefreshing(true);
         Map<String, String> params = new HashMap<>();
         params.put("tid", String.valueOf(userbean.id));
         params.put("kname", kname);
@@ -86,17 +93,25 @@ public class SignTjAct extends BaseActivity<ActListBinding> {
                 if (isFinishing() || isDestroyed()) {
                     return;
                 }
+                binding.swipeRefresh.setRefreshing(false);
+                beanList.clear();
                 TjBean comResult = new Gson().fromJson(response, TjBean.class);
                 if (comResult != null && comResult.data != null) {
                     beanList.addAll(comResult.data);
-                    adapter.notifyDataSetChanged();
                 }
+                adapter.notifyDataSetChanged();
+                updateEmptyState();
             }
 
             @Override
             public void onError(@NonNull Exception e) {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                binding.swipeRefresh.setRefreshing(false);
                 Log.e(TAG, "getdata failed", e);
                 toast("获取统计数据失败");
+                updateEmptyState();
             }
         });
     }

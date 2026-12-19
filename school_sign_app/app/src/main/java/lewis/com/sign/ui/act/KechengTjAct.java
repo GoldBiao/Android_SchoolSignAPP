@@ -31,6 +31,7 @@ public class KechengTjAct extends BaseActivity<ActListBinding> {
         binding.header.tvTitle.setText("课程统计");
         binding.header.ivBack.setVisibility(View.VISIBLE);
         binding.header.ivBack.setOnClickListener(v -> finish());
+        binding.swipeRefresh.setEnabled(false);
 
         binding.recycler.setLayoutManager(new LinearLayoutManager(this));
         adapter = new SimpleAdapter<>(R.layout.item_kecheng, beanList, (helper, dataBean) ->

@@ -53,6 +53,7 @@ public class RecordAct extends BaseActivity<ActListBinding> {
             });
         });
         binding.recycler.setAdapter(adapter);
+        binding.swipeRefresh.setOnRefreshListener(this::getdata);
     }
 
     @Override
@@ -60,11 +61,17 @@ public class RecordAct extends BaseActivity<ActListBinding> {
         getdata();
     }
 
+    private void updateEmptyState() {
+        binding.tvEmpty.setVisibility(beanList.isEmpty() ? View.VISIBLE : View.GONE);
+    }
+
     private void getdata() {
         if (userbean == null) {
+            binding.swipeRefresh.setRefreshing(false);
+            updateEmptyState();
             return;
         }
-        beanList.clear();
+        binding.swipeRefresh.setRefreshing(true);
         Map<String, String> params = new HashMap<>();
         params.put("tid", String.valueOf(userbean.id));
         HttpHelper.postForm(Contance.getAllKechengByTidUrl(), params, new HttpHelper.StringCallback() {
@@ -73,17 +80,25 @@ public class RecordAct extends BaseActivity<ActListBinding> {
                 if (isFinishing() || isDestroyed()) {
                     return;
                 }
+                binding.swipeRefresh.setRefreshing(false);
+                beanList.clear();
                 KechengList comResult = new Gson().fromJson(response, KechengList.class);
                 if (comResult != null && comResult.data != null) {
                     beanList.addAll(comResult.data);
-                    adapter.notifyDataSetChanged();
                 }
+                adapter.notifyDataSetChanged();
+                updateEmptyState();
             }
 
             @Override
             public void onError(@NonNull Exception e) {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                binding.swipeRefresh.setRefreshing(false);
                 Log.e(TAG, "getdata failed", e);
                 toast("获取课程记录失败");
+                updateEmptyState();
             }
         });
     }
