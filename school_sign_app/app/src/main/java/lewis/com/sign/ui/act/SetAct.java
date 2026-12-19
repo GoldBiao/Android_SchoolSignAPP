@@ -1,81 +1,44 @@
 package lewis.com.sign.ui.act;
 
-import android.os.Bundle;
-import android.support.annotation.Nullable;
+import android.view.LayoutInflater;
 import android.view.View;
-import android.widget.ImageView;
-import android.widget.LinearLayout;
-import android.widget.TextView;
 
-import lewis.com.sign.R;
+import androidx.annotation.NonNull;
+
+import java.util.Locale;
+
 import lewis.com.sign.base.BaseActivity;
+import lewis.com.sign.databinding.ActSetBinding;
+import lewis.com.sign.utils.GlideCacheUtil;
 
+public class SetAct extends BaseActivity<ActSetBinding> {
 
-public class SetAct extends BaseActivity {
-    private ImageView iv_back;
-    private TextView tv_title;
-    private TextView tv_right;
-    private TextView tv_set;
-    private TextView tv_banben;
-    private LinearLayout ll_ban;
-    private TextView tv_hc;
-    private LinearLayout ll_huancun;
-
+    @NonNull
     @Override
-    protected void onCreate(@Nullable Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        setContentView(R.layout.act_set);
-        initView();
-    }
-
-    @Override
-    public int intiLayout() {
-        return R.layout.act_set;
+    protected ActSetBinding inflateBinding(@NonNull LayoutInflater inflater) {
+        return ActSetBinding.inflate(inflater);
     }
 
     @Override
     public void initView() {
+        binding.header.ivBack.setVisibility(View.VISIBLE);
+        binding.header.ivBack.setOnClickListener(v -> finish());
+        binding.header.tvTitle.setText("设置");
 
-        iv_back = (ImageView) findViewById(R.id.iv_back);
-        iv_back.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                finish();
-            }
-        });
-        tv_title = (TextView) findViewById(R.id.tv_title);
-        tv_title.setText("设置");
+        binding.tvSet.setOnClickListener(v -> jumpAct(AboutAct.class));
+        binding.tvBanben.setText("2.0");
+        binding.llBan.setOnClickListener(v -> toast("已经是最新版"));
 
-        tv_set = (TextView) findViewById(R.id.tv_set);
-        tv_set.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                jumpAct(AboutAct.class);
-            }
-        });
-
-        ll_ban = (LinearLayout) findViewById(R.id.ll_ban);
-        ll_ban.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                toast("已经是最新版");
-            }
-        });
-        tv_hc = (TextView) findViewById(R.id.tv_hc);
-        double v = Math.random() * 20;
-        tv_hc.setText(v+"M");
-        ll_huancun = (LinearLayout) findViewById(R.id.ll_huancun);
-        ll_huancun.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                toast("清除成功");
-                tv_hc.setText("0M");
-            }
+        String cacheSize = GlideCacheUtil.getInstance().getCacheSize(this);
+        binding.tvHc.setText(cacheSize != null ? cacheSize : String.format(Locale.US, "%.1fM", 0.0));
+        binding.llHuancun.setOnClickListener(v -> {
+            GlideCacheUtil.getInstance().clearImageAllCache(this);
+            toast("清除成功");
+            binding.tvHc.setText("0M");
         });
     }
 
     @Override
     public void initData() {
-
     }
 }

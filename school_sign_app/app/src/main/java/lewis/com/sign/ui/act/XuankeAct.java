@@ -1,184 +1,166 @@
 package lewis.com.sign.ui.act;
 
-import android.os.Bundle;
 import android.text.TextUtils;
 import android.util.Log;
+import android.view.LayoutInflater;
 import android.view.View;
-import android.widget.EditText;
-import android.widget.ImageView;
-import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
+
 import com.google.gson.Gson;
-import com.zhy.http.okhttp.OkHttpUtils;
-import com.zhy.http.okhttp.callback.StringCallback;
 
 import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
-import butterknife.BindView;
-import butterknife.ButterKnife;
-import butterknife.OnClick;
-import lewis.com.sign.MainActivity;
-import lewis.com.sign.R;
 import lewis.com.sign.base.BaseActivity;
 import lewis.com.sign.bean.ComResult;
-import lewis.com.sign.bean.Login;
-import lewis.com.sign.utils.ACache;
+import lewis.com.sign.databinding.ActXuankeBinding;
 import lewis.com.sign.utils.BasisTimesUtils;
 import lewis.com.sign.utils.Contance;
+import lewis.com.sign.utils.HttpHelper;
 import lewis.com.sign.utils.TypeDialog;
-import okhttp3.Call;
 
-public class XuankeAct extends BaseActivity {
-    @BindView(R.id.iv_back)
-    ImageView ivBack;
-    @BindView(R.id.tv_title)
-    TextView tvTitle;
-    @BindView(R.id.tv_name)
-    TextView tvName;
-    @BindView(R.id.et_address)
-    EditText etAddress;
-    @BindView(R.id.tv_time)
-    TextView tvTime;  @BindView(R.id.tv_date)
-    TextView tv_date;
+public class XuankeAct extends BaseActivity<ActXuankeBinding> {
+
     private TypeDialog typeDialog;
-    private List<String> types=new ArrayList<>();
+    private final List<String> types = new ArrayList<>();
+
+    @NonNull
     @Override
-    public int intiLayout() {
-        return R.layout.act_xuanke;
+    protected ActXuankeBinding inflateBinding(@NonNull LayoutInflater inflater) {
+        return ActXuankeBinding.inflate(inflater);
     }
 
     @Override
     public void initView() {
-        ivBack.setVisibility(View.VISIBLE);
-        tvTitle.setText("上课选课");
+        binding.header.ivBack.setVisibility(View.VISIBLE);
+        binding.header.tvTitle.setText("上课选课");
+
         types.add("计算机科学与技术");
         types.add("高数");
         types.add("大学英语");
         types.add("毛概");
         types.add("软件工程理论");
         types.add("软件理论");
+
+        binding.header.ivBack.setOnClickListener(v -> finish());
+        binding.tvName.setOnClickListener(v -> showkcList());
+        binding.tvDate.setOnClickListener(v -> showYearMonthDayPicker());
+        binding.tvTime.setOnClickListener(v -> showTimerPicker());
+        binding.btOk.setOnClickListener(v -> validateAndSubmit());
     }
 
     @Override
     public void initData() {
-
     }
 
-    /**
-     * 年月日选择
-     */
     private void showYearMonthDayPicker() {
-        BasisTimesUtils.showDatePickerDialog(this, BasisTimesUtils.THEME_HOLO_DARK, "请选择年月日", 2022, 1, 1, new BasisTimesUtils.OnDatePickerListener() {
+        Calendar now = Calendar.getInstance();
+        BasisTimesUtils.showDatePickerDialog(
+                this,
+                BasisTimesUtils.THEME_HOLO_DARK,
+                "请选择年月日",
+                now.get(Calendar.YEAR),
+                now.get(Calendar.MONTH) + 1,
+                now.get(Calendar.DAY_OF_MONTH),
+                new BasisTimesUtils.OnDatePickerListener() {
+                    @Override
+                    public void onConfirm(int year, int month, int dayOfMonth) {
+                        binding.tvDate.setText(String.format(Locale.US, "%04d-%02d-%02d", year, month, dayOfMonth));
+                    }
 
-            @Override
-            public void onConfirm(int year, int month, int dayOfMonth) {
-                tv_date.setText(year + "-" + (month>10?month:("0"+month)) + "-" +(dayOfMonth>10?dayOfMonth:("0"+dayOfMonth)) );
-            }
-
-            @Override
-            public void onCancel() {
-                toast("cancle");
-            }
-        });
+                    @Override
+                    public void onCancel() {
+                    }
+                });
     }
-    /**
-     * 时间选择
-     */
+
     private void showTimerPicker() {
-        BasisTimesUtils.showTimerPickerDialog(this, true, "请选择时间", 12, 00, true, new BasisTimesUtils.OnTimerPickerListener() {
-            @Override
-            public void onConfirm(int hourOfDay, int minute) {
-                tvTime.setText(hourOfDay + ":" + (minute>10?minute:("0"+minute)) );
-            }
+        Calendar now = Calendar.getInstance();
+        BasisTimesUtils.showTimerPickerDialog(
+                this,
+                true,
+                "请选择时间",
+                now.get(Calendar.HOUR_OF_DAY),
+                now.get(Calendar.MINUTE),
+                true,
+                new BasisTimesUtils.OnTimerPickerListener() {
+                    @Override
+                    public void onConfirm(int hourOfDay, int minute) {
+                        binding.tvTime.setText(String.format(Locale.US, "%02d:%02d", hourOfDay, minute));
+                    }
 
-            @Override
-            public void onCancel() {
-                toast("cancle");
-            }
-        });
-
+                    @Override
+                    public void onCancel() {
+                    }
+                });
     }
-    @OnClick({R.id.iv_back, R.id.tv_name, R.id.tv_time,  R.id.tv_date, R.id.bt_ok})
-    public void onViewClicked(View view) {
-        switch (view.getId()) {
-            case R.id.iv_back:
-                finish();
-                break;
-            case R.id.tv_name:
-                showkcList();
-                break;
-            case R.id.tv_time:
-                showTimerPicker();
-                break;
-            case R.id.tv_date:
-                showYearMonthDayPicker();
-                break;
-            case R.id.bt_ok:
-                if (TextUtils.isEmpty(tvName.getText().toString())) {
-                    Toast.makeText(this, "请选择名称", Toast.LENGTH_SHORT).show();
-                    return;
-                }
-                if (TextUtils.isEmpty(etAddress.getText().toString())) {
-                    Toast.makeText(this, "请输入地址", Toast.LENGTH_SHORT).show();
-                    return;
-                }
-                if (TextUtils.isEmpty(tv_date.getText().toString())) {
-                    Toast.makeText(this, "请选择日期", Toast.LENGTH_SHORT).show();
-                    return;
-                }
-                if (TextUtils.isEmpty(tvTime.getText().toString())) {
-                    Toast.makeText(this, "请选择时间", Toast.LENGTH_SHORT).show();
-                    return;
-                }
-                add();
-                break;
+
+    private void validateAndSubmit() {
+        if (TextUtils.isEmpty(binding.tvName.getText().toString())) {
+            Toast.makeText(this, "请选择名称", Toast.LENGTH_SHORT).show();
+            return;
         }
+        if (TextUtils.isEmpty(binding.etAddress.getText().toString())) {
+            Toast.makeText(this, "请输入地址", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (TextUtils.isEmpty(binding.tvDate.getText().toString())) {
+            Toast.makeText(this, "请选择日期", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (TextUtils.isEmpty(binding.tvTime.getText().toString())) {
+            Toast.makeText(this, "请选择时间", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        add();
     }
 
     private void add() {
-        OkHttpUtils
-                .post()
-                .url(Contance.addKecheng)
-                .addParams("name", tvName.getText().toString())
-                .addParams("address", etAddress.getText().toString())
-                .addParams("time", tv_date.getText().toString()+" "+tvTime.getText().toString())
-                .addParams("tid", userbean.id+"")
+        if (userbean == null) {
+            return;
+        }
+        Map<String, String> params = new HashMap<>();
+        params.put("name", binding.tvName.getText().toString());
+        params.put("address", binding.etAddress.getText().toString());
+        params.put("time", binding.tvDate.getText().toString() + " " + binding.tvTime.getText().toString());
+        params.put("tid", String.valueOf(userbean.id));
 
-                .build()
-                .execute(new StringCallback() {
-                    @Override
-                    public void onError(Call call, Exception e, int id) {
-                        Log.e("sss", e.getMessage());
-                    }
-
-                    @Override
-                    public void onResponse(String response, int id) {
-                        ComResult login = new Gson().fromJson(response, ComResult.class);
-                        if (login != null ) {
-
-                            toast("添加成功");
-
-                            finish();
-                        }
-                    }
-                });
-
-    }
-    public void showkcList(){
-        if(typeDialog ==null){
-            typeDialog =new TypeDialog(this);
-            typeDialog.setListener(new TypeDialog.onSelectListener() {
-                @Override
-                public void onSelect(String model) {
-                    tvName.setText(model);
-                    typeDialog.dismiss();
-
+        HttpHelper.postForm(Contance.getAddKechengUrl(), params, new HttpHelper.StringCallback() {
+            @Override
+            public void onSuccess(@NonNull String response) {
+                if (isFinishing() || isDestroyed()) {
+                    return;
                 }
+                ComResult result = new Gson().fromJson(response, ComResult.class);
+                if (result != null) {
+                    toast("添加成功");
+                    finish();
+                }
+            }
+
+            @Override
+            public void onError(@NonNull Exception e) {
+                Log.e(TAG, "add failed", e);
+                toast("添加课程失败");
+            }
+        });
+    }
+
+    public void showkcList() {
+        if (typeDialog == null) {
+            typeDialog = new TypeDialog(this);
+            typeDialog.setListener(model -> {
+                binding.tvName.setText(model);
+                typeDialog.dismiss();
             });
         }
-        typeDialog.setContent("选择课程名称",types);
+        typeDialog.setContent("选择课程名称", types);
         typeDialog.show();
     }
 }

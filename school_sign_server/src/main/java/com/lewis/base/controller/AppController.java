@@ -1,8 +1,6 @@
 package com.lewis.base.controller;
 
 import com.alibaba.fastjson.JSON;
-import com.github.pagehelper.PageHelper;
-import com.github.pagehelper.PageInfo;
 import com.lewis.base.config.Contance;
 import com.lewis.base.entity.*;
 
@@ -13,7 +11,6 @@ import com.lewis.base.utils.FileUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.ArrayList;
@@ -33,22 +30,6 @@ public class AppController {
      @Autowired
      SrecordMapper srecordMapper;
 
-    //所有的老师
-    @RequestMapping(value = "/getAllTercher",method = RequestMethod.POST)
-    public ComResult<List<Tercher>>  getAllTercher(@RequestParam(value = "page",defaultValue="1") int page,@RequestParam(value = "limit",defaultValue="10") int limit){
-        List<Tercher> Terchers1 = tercherMapper.selectAll();
-        PageHelper.startPage(page,limit);
-        List<Tercher> Terchers = tercherMapper.selectAll();
-        //将查询到的数据封装到PageInfo对象
-        PageInfo<Tercher> pageInfo=new PageInfo(Terchers,limit);
-        List<Tercher> list = pageInfo.getList();
-        ComResult<List<Tercher>> result = new ComResult<>();
-        result.setCode(0);
-        result.setCount(Terchers1.size());
-        result.setData(list);
-        result.setMsg("success");
-        return result;
-    }
     //用户信息
     @RequestMapping(value = "/getTercherInfo",method = RequestMethod.POST)
     public ComResult<Tercher>  getTercherInfo(int id){
@@ -140,20 +121,6 @@ public class AppController {
 
 
     }
-    //删除老师
-    @RequestMapping(value = "/delTercher",method = RequestMethod.POST)
-    public ComResult  delTercher(Integer id){
-        int i = tercherMapper.deleteByPrimaryKey(id);
-        ComResult result = new ComResult<>();
-          if (i==1){
-              result.setMsg("success");
-          }else {
-              result.setMsg("faile");
-          }
-          result.setCode(0);
-          return result;
-      }
-
 
     //所有的学生
     @RequestMapping(value = "/getAllStudent",method = RequestMethod.POST)
@@ -186,11 +153,16 @@ public class AppController {
 
             if (i==1){
                 result.setMsg("添加成功");
-                String[] split = pic.split("/");
-                String s = split[split.length - 1];
-                byte[] bytes = FileUtil.readFileByBytes(Contance.IMAGE_PATH + s);
-                String encode = Base64Util.encode(bytes);
-                AuthService.add(stucent.getId()+"",encode,name);
+                if (pic != null && !pic.trim().isEmpty()) {
+                    String[] split = pic.split("/");
+                    String s = split[split.length - 1];
+                    java.io.File picFile = Contance.resolveUploadFile(s);
+                    if (picFile.exists()) {
+                        byte[] bytes = FileUtil.readFileByBytes(picFile.getAbsolutePath());
+                        String encode = Base64Util.encode(bytes);
+                        AuthService.add(stucent.getId() + "", encode, name);
+                    }
+                }
 
                 result.setData(stucent);
             }else {
@@ -217,11 +189,16 @@ public class AppController {
         if (i==1){
             result.setMsg("修改成功");
             result.setData(stucent);
-            String[] split = pic.split("/");
-            String s = split[split.length - 1];
-            byte[] bytes = FileUtil.readFileByBytes(Contance.IMAGE_PATH + s);
-            String encode = Base64Util.encode(bytes);
-            AuthService.faceUpdate(stucent.getId()+"",encode,name);
+            if (pic != null && !pic.trim().isEmpty()) {
+                String[] split = pic.split("/");
+                String s = split[split.length - 1];
+                java.io.File picFile = Contance.resolveUploadFile(s);
+                if (picFile.exists()) {
+                    byte[] bytes = FileUtil.readFileByBytes(picFile.getAbsolutePath());
+                    String encode = Base64Util.encode(bytes);
+                    AuthService.faceUpdate(stucent.getId() + "", encode, name);
+                }
+            }
         }else {
             result.setMsg("faile");
         }
@@ -388,15 +365,24 @@ public class AppController {
         Matcher m = p.matcher(str);
         return m.replaceAll("").trim();
     }
-    //添加签到
+    //添加签到（含防重复签到校验，避免 MyBatis getRecord 查出多条报错）
     @RequestMapping(value = "/addRecord",method = RequestMethod.POST)
     public ComResult  addRecord(Integer sid,String time,Integer kid) throws Exception {
 
         ComResult result = new ComResult<>();
+        Srecord query = new Srecord();
+        query.setSid(sid);
+        query.setKid(kid);
+        if (srecordMapper.getRecord(query) != null) {
+            result.setCode(0);
+            result.setMsg("请勿重复签到");
+            return result;
+        }
+
         Srecord srecord = new Srecord();
-       srecord.setTime(time);
-       srecord.setSid(sid);
-       srecord.setKid(kid);
+        srecord.setTime(time);
+        srecord.setSid(sid);
+        srecord.setKid(kid);
         int i = srecordMapper.insert(srecord);
         if (i==1){
             result.setMsg("签到成功");
@@ -450,21 +436,6 @@ public class AppController {
     }
 
 
-    //人脸检测
-    @RequestMapping(value = "/faceCheck",method = RequestMethod.POST)
-    public ComResult<List<Srecord>>  faceCheck(String img) throws Exception {
-        String[] split = img.split("/");
-        String s = split[split.length - 1];
-        byte[] bytes = FileUtil.readFileByBytes(Contance.IMAGE_PATH + s);
-        String encode = Base64Util.encode(bytes);
-        String ss = AuthService.faceSearch(encode);
-        ComResult result = new ComResult<>();
-
-        result.setData(ss);
-        result.setCode(0);
-
-        return result;
-    }
     //人脸检测
     @RequestMapping(value = "/faceCheckBase64",method = RequestMethod.POST)
     public ComResult<List<Srecord>>  faceCheckBase64(String img) throws Exception {

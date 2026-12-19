@@ -2,78 +2,74 @@ package lewis.com.sign.base;
 
 import android.content.Intent;
 import android.os.Bundle;
-import android.support.annotation.Nullable;
-import androidx.appcompat.app.AppCompatActivity;
+import android.view.LayoutInflater;
 import android.widget.Toast;
 
-
-import butterknife.ButterKnife;
-
+import androidx.activity.EdgeToEdge;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.viewbinding.ViewBinding;
 
 import lewis.com.sign.bean.Login;
 import lewis.com.sign.utils.ACache;
 
-public abstract class BaseActivity extends AppCompatActivity {
-//    /***是否显示标题栏*/
-//    private  boolean isshowtitle = true;
-//    /***是否显示标题栏*/
-//    private  boolean isshowstate = true;
-    /***封装toast对象**/
-    private static Toast toast;
-    /***获取TAG的activity名称**/
+public abstract class BaseActivity<VB extends ViewBinding> extends AppCompatActivity {
+
     protected final String TAG = this.getClass().getSimpleName();
     protected Login.DataBean userbean;
+    protected VB binding;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
+        EdgeToEdge.enable(this);
         super.onCreate(savedInstanceState);
-
-//        if(!isshowtitle){
-//            requestWindowFeature(Window.FEATURE_NO_TITLE);
-//        }
         userbean = (Login.DataBean) ACache.get(this).getAsObject("userbean");
-//        if(isshowstate){
-//            getWindow().setFlags(WindowManager.LayoutParams. FLAG_FULLSCREEN ,
-//                    WindowManager.LayoutParams. FLAG_FULLSCREEN);
-//        }
-        //设置布局
-        setContentView(intiLayout());
-        ButterKnife.bind(this);
-        //初始化控件
+        binding = inflateBinding(getLayoutInflater());
+        setContentView(binding.getRoot());
+
+        if (applySystemBarInsets()) {
+            ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, windowInsets) -> {
+                Insets bars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars());
+                v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+                return windowInsets;
+            });
+        }
+
         initView();
-        //设置数据
         initData();
     }
-    public void jumpAct(Class s){
-        Intent intent = new Intent(this, s);
-        startActivity(intent);
-    } public void jumpAct(Class s,int res){
-        Intent intent = new Intent(this, s);
-        startActivityForResult(intent,res);
+
+    /**
+     * Subclasses such as full-screen splash screens can override this to return false.
+     */
+    protected boolean applySystemBarInsets() {
+        return true;
     }
-    public void jumpAct(Class s,Bundle bundle){
-        Intent intent = new Intent(this, s);
+
+    @NonNull
+    protected abstract VB inflateBinding(@NonNull LayoutInflater inflater);
+
+    public abstract void initView();
+
+    public abstract void initData();
+
+    public void jumpAct(Class<?> cls) {
+        startActivity(new Intent(this, cls));
+    }
+
+    public void jumpAct(Class<?> cls, Bundle bundle) {
+        Intent intent = new Intent(this, cls);
         intent.putExtras(bundle);
         startActivity(intent);
     }
-    /**
-     * 设置布局
-     *
-     * @return
-     */
-    public abstract int intiLayout();
 
-    /**
-     * 初始化布局
-     */
-    public abstract void initView();
-
-    /**
-     * 设置数据
-     */
-    public abstract void initData();
-
-    public void toast(String msg){
-        Toast.makeText(this,msg,Toast.LENGTH_LONG).show();
+    public void toast(String msg) {
+        if (!isFinishing() && !isDestroyed()) {
+            Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
+        }
     }
 }

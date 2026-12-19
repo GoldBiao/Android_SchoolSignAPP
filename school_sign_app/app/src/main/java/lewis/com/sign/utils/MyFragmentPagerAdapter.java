@@ -1,69 +1,39 @@
 package lewis.com.sign.utils;
 
-import android.support.v4.app.Fragment;
-import android.support.v4.app.FragmentManager;
-import android.support.v4.app.FragmentPagerAdapter;
+import androidx.annotation.NonNull;
+import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentManager;
+import androidx.fragment.app.FragmentPagerAdapter;
 
 import java.util.List;
 
 import lewis.com.sign.base.BaseFragment;
 
-
+@SuppressWarnings("deprecation")
 public class MyFragmentPagerAdapter extends FragmentPagerAdapter {
 
-    List<BaseFragment> list;//需要显示的fragment在构造器中传入
-    List<String> titleList;
+    private final List<BaseFragment<?>> list;
+    private final List<String> titleList;
 
-    public MyFragmentPagerAdapter(FragmentManager fm, List<BaseFragment> list, List<String> titleList) {
-
-        super(fm);
+    public MyFragmentPagerAdapter(@NonNull FragmentManager fm, List<BaseFragment<?>> list, List<String> titleList) {
+        super(fm, BEHAVIOR_RESUME_ONLY_CURRENT_FRAGMENT);
         this.list = list;
         this.titleList = titleList;
-
     }
 
-    //返回显示的Fragment总数
     @Override
-
     public int getCount() {
-
         return list.size();
-
     }
 
-    //返回要显示的Fragment的某个实例
+    @NonNull
     @Override
-
-    public Fragment getItem(int arg0) {
-
-        return list.get(arg0);
-
+    public Fragment getItem(int position) {
+        return list.get(position);
     }
-//
-////返回一个自定义tab视图（用于自定义Tablayout标签，不自定义可忽略）
-//    public View getTabView(int position) {
-//
-//
-//        int layout_ids = R.layout.tab_view_monthly;
-//
-//        if (position == 1) {
-//
-//            layout_ids = R.layout.tab_view_daily;
-//
-//        }
-//
-//        View v = LayoutInflater.from(MainActivity.this).inflate(layout_ids, null);
-//
-//        return v;
-//
-//    }
 
-    //返回每个Tab的标题，当要自定义Tab的时候不应该重写该方法
     @Override
-
     public CharSequence getPageTitle(int position) {
-
         return titleList.get(position);
     }
-
 }

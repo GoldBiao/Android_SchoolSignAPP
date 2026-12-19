@@ -1,0 +1,17 @@
+web:
+  upload-path: target/test-uploads
+
+baidu:
+  face:
+    api-key: test-dummy-key
+    secret-key: test-dummy-secret
+    group-id: sign
+
+spring:
+  datasource:
+    driver-class-name: org.h2.Driver
+    url: jdbc:h2:mem:db_school_sign;MODE=MySQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE
+    username: sa
+    password:
+    schema: classpath:schema-h2.sql
+    initialization-mode: always

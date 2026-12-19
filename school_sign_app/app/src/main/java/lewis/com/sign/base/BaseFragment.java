@@ -3,83 +3,83 @@ package lewis.com.sign.base;
 import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
-
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Toast;
 
-
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.viewbinding.ViewBinding;
 
 import lewis.com.sign.bean.Login;
 import lewis.com.sign.utils.ACache;
 
-public abstract class BaseFragment extends Fragment {
+public abstract class BaseFragment<VB extends ViewBinding> extends Fragment {
 
-    //这个activity就是MainActivity
     public Activity mActivity;
-    private Unbinder bind;
+    protected VB binding;
     protected Login.DataBean userbean;
     protected boolean isCreated;
 
-    // Fragment被创建
     @Override
-    public void onCreate(Bundle savedInstanceState) {
+    public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        mActivity = getActivity();// 获取所在的activity对象
-        userbean = (Login.DataBean) ACache.get(mActivity).getAsObject("userbean");
+        mActivity = getActivity();
+        if (mActivity != null) {
+            userbean = (Login.DataBean) ACache.get(mActivity).getAsObject("userbean");
+        }
     }
 
-    // 初始化Fragment布局
+    @Nullable
     @Override
-    public View onCreateView(LayoutInflater inflater, ViewGroup container,
-                             Bundle savedInstanceState) {
-        View view = initView(inflater,container);
-        bind = ButterKnife.bind(this, view);
+    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
+                             @Nullable Bundle savedInstanceState) {
+        binding = inflateBinding(inflater, container);
         isCreated = true;
-        return view;
+        return binding.getRoot();
     }
-    public void jumpAct(Class s){
-        Intent intent = new Intent(mActivity, s);
-        startActivity(intent);
-    } public void jumpAct(Class s,int res){
-        Intent intent = new Intent(mActivity, s);
-        startActivityForResult(intent,res);
-    }
-    public void jumpAct(Class s,Bundle bundle){
-        Intent intent = new Intent(mActivity, s);
-        intent.putExtras(bundle);
-        startActivity(intent);
-    }
+
     @Override
-    public void onDestroyView() {
-        if (bind != null) {
-            bind.unbind();
-        }
-        super.onDestroyView();
-    }
-    public void toast(String msg){
-        Toast.makeText(getActivity(),msg,Toast.LENGTH_LONG).show();
-    }
-    // activity创建结束
-    @Override
-    public void onActivityCreated(Bundle savedInstanceState) {
-        super.onActivityCreated(savedInstanceState);
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+        initView();
         initData();
     }
 
-    /**
-     * 初始化布局, 子类必须实现
-     * @param inflater
-     * @param container
-     */
-    public abstract View initView(LayoutInflater inflater, ViewGroup container);
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        binding = null;
+    }
 
-    /**
-     * 初始化数据, 子类可以不实现
-     */
+    @NonNull
+    protected abstract VB inflateBinding(@NonNull LayoutInflater inflater, @Nullable ViewGroup container);
+
+    protected void initView() {
+    }
+
     public void initData() {
+    }
 
+    public void jumpAct(Class<?> cls) {
+        if (mActivity != null) {
+            startActivity(new Intent(mActivity, cls));
+        }
+    }
+
+    public void jumpAct(Class<?> cls, Bundle bundle) {
+        if (mActivity != null) {
+            Intent intent = new Intent(mActivity, cls);
+            intent.putExtras(bundle);
+            startActivity(intent);
+        }
+    }
+
+    public void toast(String msg) {
+        if (getActivity() != null) {
+            Toast.makeText(getActivity(), msg, Toast.LENGTH_SHORT).show();
+        }
     }
 }
