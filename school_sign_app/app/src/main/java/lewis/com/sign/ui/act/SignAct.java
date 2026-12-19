@@ -1,273 +1,281 @@
 package lewis.com.sign.ui.act;
 
+import android.Manifest;
+import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
-import android.graphics.Canvas;
-import android.graphics.Color;
-import android.graphics.Paint;
-import android.graphics.Rect;
-import android.hardware.Camera;
-import android.os.Bundle;
-import android.os.Handler;
+import android.graphics.Matrix;
 import android.util.Log;
-import android.view.MotionEvent;
+import android.view.LayoutInflater;
 import android.view.View;
-import android.widget.Button;
-import android.widget.FrameLayout;
-import android.widget.ImageView;
-import android.widget.TextView;
-import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
+import androidx.camera.core.CameraSelector;
+import androidx.camera.core.ImageCapture;
+import androidx.camera.core.ImageCaptureException;
+import androidx.camera.core.ImageProxy;
+import androidx.camera.core.Preview;
+import androidx.camera.lifecycle.ProcessCameraProvider;
+import androidx.core.content.ContextCompat;
+import androidx.core.content.IntentCompat;
 
+import com.google.common.util.concurrent.ListenableFuture;
 import com.google.gson.Gson;
-import com.zhy.http.okhttp.OkHttpUtils;
-import com.zhy.http.okhttp.callback.StringCallback;
 
-
-import java.io.Serializable;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
-import butterknife.BindView;
-
-import butterknife.OnClick;
-import lewis.com.sign.R;
 import lewis.com.sign.base.BaseActivity;
 import lewis.com.sign.bean.ComResult;
 import lewis.com.sign.bean.FaceResult;
 import lewis.com.sign.bean.KechengList;
-import lewis.com.sign.camera.CameraPreview;
-import lewis.com.sign.camera.OverCameraView;
+import lewis.com.sign.databinding.ActSignBinding;
 import lewis.com.sign.utils.BitmapUtils;
 import lewis.com.sign.utils.Contance;
-import okhttp3.Call;
-import okhttp3.MediaType;
-import okhttp3.RequestBody;
+import lewis.com.sign.utils.HttpHelper;
 
-public class SignAct extends BaseActivity {
-    @BindView(R.id.camera)
-    Button camera;
-    @BindView(R.id.iv_back)
-    ImageView ivBack;
-    @BindView(R.id.tv_title)
-    TextView tvTitle;
-    @BindView(R.id.camera_preview_layout)
-    FrameLayout mPreviewLayout;
+/**
+ * 人脸签到页：已迁移至 CameraX 1.6.2 + 动态相机权限申请，适配 Android 16/17。
+ */
+public class SignAct extends BaseActivity<ActSignBinding> {
 
-    /**
-     * 是否正在聚焦
-     */
-    private boolean isFoucing;
-    /**
-     * 相机类
-     */
-    private Camera mCamera;
-    /**
-     * 聚焦视图
-     */
-    private OverCameraView mOverCameraView;
-
-    /**
-     * 拍照标记
-     */
-    private boolean isTakePhoto;
-    private Runnable mRunnable;
-    private Handler mHandler = new Handler() {
-
-    };
     private KechengList.DataBean bean;
+    private ImageCapture imageCapture;
+    private ExecutorService cameraExecutor;
+    private int lensFacing = CameraSelector.LENS_FACING_BACK;
 
+    private final ActivityResultLauncher<String> cameraPermissionLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), isGranted -> {
+                if (isGranted) {
+                    startCamera();
+                } else {
+                    toast("需要相机权限才能进行人脸签到");
+                    finish();
+                }
+            });
+
+    @NonNull
     @Override
-    public int intiLayout() {
-        return R.layout.act_sign;
+    protected ActSignBinding inflateBinding(@NonNull LayoutInflater inflater) {
+        return ActSignBinding.inflate(inflater);
     }
 
     @Override
     public void initView() {
-        tvTitle.setText("人脸签到");
-        ivBack.setVisibility(View.VISIBLE);
-        Bundle extras = getIntent().getExtras();
-        bean = (KechengList.DataBean) extras.getSerializable("bean");
-        initCamera();
+        binding.header.tvTitle.setText("人脸签到");
+        binding.header.ivBack.setVisibility(View.VISIBLE);
+        binding.header.ivBack.setOnClickListener(v -> finish());
+        binding.header.tvRight.setText("切换镜头");
+        binding.header.tvRight.setOnClickListener(v -> {
+            lensFacing = (lensFacing == CameraSelector.LENS_FACING_BACK)
+                    ? CameraSelector.LENS_FACING_FRONT
+                    : CameraSelector.LENS_FACING_BACK;
+            startCamera();
+        });
+
+        bean = IntentCompat.getSerializableExtra(getIntent(), "bean", KechengList.DataBean.class);
+        cameraExecutor = Executors.newSingleThreadExecutor();
+
+        binding.camera.setOnClickListener(v -> takePhoto());
+        checkCameraPermissionAndStart();
     }
 
     @Override
     public void initData() {
-
     }
 
-    private void initCamera() {
-        mCamera = Camera.open(Camera.CameraInfo.CAMERA_FACING_BACK);
-//        mCamera = Camera.open(Camera.CameraInfo.CAMERA_FACING_FRONT);
-        CameraPreview preview = new CameraPreview(this, mCamera);
-        mOverCameraView = new OverCameraView(this);
-        mPreviewLayout.addView(preview);
-        mPreviewLayout.addView(mOverCameraView);
+    private void checkCameraPermissionAndStart() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
+                == PackageManager.PERMISSION_GRANTED) {
+            startCamera();
+        } else {
+            cameraPermissionLauncher.launch(Manifest.permission.CAMERA);
+        }
     }
-    public void takePhoto() {
-//        mIvTakePhoto = (ImageView) view;
-//        mIvTakePhoto.setEnabled(false);
-//        isTakePhoto = true;
-        camera.setText("正在比对");
-        camera.setEnabled(false);
-        //调用相机拍照
-        mCamera.takePicture(null, null, null, new Camera.PictureCallback() {
+
+    private void startCamera() {
+        ListenableFuture<ProcessCameraProvider> cameraProviderFuture =
+                ProcessCameraProvider.getInstance(this);
+        cameraProviderFuture.addListener(() -> {
+            try {
+                ProcessCameraProvider cameraProvider = cameraProviderFuture.get();
+                Preview preview = new Preview.Builder().build();
+                preview.setSurfaceProvider(binding.previewView.getSurfaceProvider());
+
+                imageCapture = new ImageCapture.Builder()
+                        .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
+                        .build();
+
+                CameraSelector cameraSelector = new CameraSelector.Builder()
+                        .requireLensFacing(lensFacing)
+                        .build();
+
+                cameraProvider.unbindAll();
+                cameraProvider.bindToLifecycle(this, cameraSelector, preview, imageCapture);
+            } catch (Exception e) {
+                Log.e(TAG, "CameraX bind failed", e);
+                toast("相机启动失败：" + e.getMessage());
+            }
+        }, ContextCompat.getMainExecutor(this));
+    }
+
+    private void takePhoto() {
+        if (imageCapture == null) {
+            toast("相机尚未就绪，请稍候");
+            return;
+        }
+        binding.camera.setText("正在比对...");
+        binding.camera.setEnabled(false);
+
+        imageCapture.takePicture(cameraExecutor, new ImageCapture.OnImageCapturedCallback() {
             @Override
-            public void onPictureTaken(byte[] data, Camera camera) {
-                Bitmap bitmap = BitmapFactory.decodeByteArray(data, 0, data.length, null).copy(Bitmap.Config.ARGB_8888, true);
+            public void onCaptureSuccess(@NonNull ImageProxy image) {
+                try {
+                    Bitmap rawBitmap = image.toBitmap();
+                    int rotationDegrees = image.getImageInfo().getRotationDegrees();
+                    Bitmap processed = prepareFaceBitmap(rawBitmap, rotationDegrees);
+                    String base64 = BitmapUtils.bitmapToBase64(processed);
+                    if (processed != rawBitmap) {
+                        processed.recycle();
+                    }
+                    rawBitmap.recycle();
+                    runOnUiThread(() -> faceCheck(base64));
+                } catch (Exception e) {
+                    Log.e(TAG, "Image processing failed", e);
+                    runOnUiThread(() -> {
+                        toast("图像处理失败，请重试");
+                        resetCaptureButton();
+                    });
+                } finally {
+                    image.close();
+                }
+            }
 
-
-
-                //停止预览
-                mCamera.stopPreview();
-//                mCamera.stopFaceDetection();
-                Paint paint = new Paint();
-                paint.setColor(Color.WHITE);// 白色画笔
-                paint.setTextSize(80.0f);// 设置字体大小
-                Bitmap bitmap1 = BitmapUtils.createBitmap(bitmap.getWidth(), bitmap.getWidth());
-
-                Canvas canvas = new Canvas(bitmap1);
-                Rect src = new Rect(0, 0, bitmap.getWidth(), bitmap.getWidth());
-                Rect dst = new Rect(0, 0, bitmap.getWidth(), bitmap.getWidth());
-
-                canvas.drawBitmap(bitmap, src, dst, paint);
-                canvas.save();
-                canvas.restore();
-                bitmap1 = BitmapUtils.compressScaleBitmap(bitmap1, 400, 400);
-                faceCheck(BitmapUtils.bitmapToBase64(bitmap1));
+            @Override
+            public void onError(@NonNull ImageCaptureException exception) {
+                Log.e(TAG, "takePicture failed", exception);
+                runOnUiThread(() -> {
+                    toast("拍照失败：" + exception.getMessage());
+                    resetCaptureButton();
+                });
             }
         });
     }
-    //百度智能云SDK人脸检测
-    private void faceCheck(String img) {
-        OkHttpUtils
-                .post()
-                .url(Contance.faceCheckBase64)
-                .addParams("img", img)
-                .build()
-                .execute(new StringCallback() {
-                    @Override
-                    public void onError(Call call, Exception e, int id) {
-                        Log.e("sss", e.getMessage());
-                    }
 
-                    @Override
-                    public void onResponse(String response, int id) {
-                        Log.e(Contance.addKecheng,response);
-                        FaceResult login = new Gson().fromJson(response, FaceResult.class);
-                        if (login != null &&login.data!=null&&login.data.result!=null&&login.data.result.user_list!=null&&login.data.result.user_list.size()>0) {
-                            final FaceResult.DataBean.ResultBean.UserListBean listBean = login.data.result.user_list.get(0);
-                            Log.d("TAG", "listBean.user_id = " + listBean.user_id);
-                            Log.d("TAG", "listBean.user_info = " + listBean.user_info);
-                            Log.d("TAG", "listBean.score = " + listBean.score);
-                            if (listBean.getScore()>70){
-                                toast("签到人：" + listBean.user_info);
-                                tvTitle.postDelayed(new Runnable() {
-                                    @Override
-                                    public void run() {
-                                        addRecord(listBean.user_id);
-                                    }
-                                },1000);
-                            }else {
-                                toast("人脸不匹配请重新拍照");
-                                Bundle bundle=new Bundle();
-                                bundle.putSerializable("bean",bean);
-                                jumpAct(SignAct.class,bundle);
-                                finish();
-                            }
-
-
-                        }else {
-                            toast("对不起，未能成功识别");
-                            Bundle bundle=new Bundle();
-                            bundle.putSerializable("bean",bean);
-                            jumpAct(SignAct.class,bundle);
-                            finish();
-                        }
-                    }
-                });
-
+    private Bitmap prepareFaceBitmap(Bitmap source, int rotationDegrees) {
+        Bitmap rotated = source;
+        if (rotationDegrees != 0) {
+            Matrix matrix = new Matrix();
+            matrix.postRotate(rotationDegrees);
+            rotated = Bitmap.createBitmap(source, 0, 0, source.getWidth(), source.getHeight(), matrix, true);
+        }
+        int size = Math.min(rotated.getWidth(), rotated.getHeight());
+        int x = (rotated.getWidth() - size) / 2;
+        int y = (rotated.getHeight() - size) / 2;
+        Bitmap square = Bitmap.createBitmap(rotated, x, y, size, size);
+        if (rotated != source && rotated != square) {
+            rotated.recycle();
+        }
+        Bitmap scaled = Bitmap.createScaledBitmap(square, 400, 400, true);
+        if (square != scaled) {
+            square.recycle();
+        }
+        return scaled;
     }
-    private void addRecord(String sid) {
-        String format = new SimpleDateFormat("yyyy-MM-dd HH:mm").format(new Date());
-        OkHttpUtils
-                .post()
-                .url(Contance.addRecord)
-                .addParams("time",format)
-                .addParams("kid",bean.id+"")
-                .addParams("sid", sid)
 
-                .build()
-                .execute(new StringCallback() {
-                    @Override
-                    public void onError(Call call, Exception e, int id) {
-                        Log.e("sss", e.getMessage());
-                    }
-
-                    @Override
-                    public void onResponse(String response, int id) {
-                        ComResult login = new Gson().fromJson(response, ComResult.class);
-                        if (login != null ) {
-
-                            toast("签到成功");
-
-                            Bundle bundle=new Bundle();
-                            bundle.putSerializable("bean",bean);
-                            jumpAct(SignAct.class,bundle);
-                            finish();
-                        }
-                    }
-                });
-
+    private void resetCaptureButton() {
+        if (!isFinishing() && !isDestroyed()) {
+            binding.camera.setText("开始拍照");
+            binding.camera.setEnabled(true);
+        }
     }
-    @Override
-    public boolean onTouchEvent(MotionEvent event) {
-        if (event.getAction() == MotionEvent.ACTION_DOWN) {
-            if (!isFoucing) {
-                float x = event.getX();
-                float y = event.getY();
-                isFoucing = true;
-                if (mCamera != null && !isTakePhoto) {
-                    mOverCameraView.setTouchFoucusRect(mCamera, autoFocusCallback, x, y);
+
+    private void faceCheck(String imgBase64) {
+        if (imgBase64 == null) {
+            toast("图片编码失败，请重试");
+            resetCaptureButton();
+            return;
+        }
+        Map<String, String> params = new HashMap<>();
+        params.put("img", imgBase64);
+
+        HttpHelper.postForm(Contance.getFaceCheckBase64Url(), params, new HttpHelper.StringCallback() {
+            @Override
+            public void onSuccess(@NonNull String response) {
+                if (isFinishing() || isDestroyed()) {
+                    return;
                 }
-                mRunnable=new Runnable() {
-                    @Override
-                    public void run() {
-                        Toast.makeText(SignAct.this, "自动聚焦超时,请调整合适的位置拍摄！", Toast.LENGTH_SHORT);
-                        isFoucing = false;
-                        mOverCameraView.setFoucuing(false);
-                        mOverCameraView.disDrawTouchFocusRect();
+                FaceResult result = new Gson().fromJson(response, FaceResult.class);
+                if (result != null && result.data != null && result.data.result != null
+                        && result.data.result.user_list != null && !result.data.result.user_list.isEmpty()) {
+                    FaceResult.DataBean.ResultBean.UserListBean user = result.data.result.user_list.get(0);
+                    if (user.getScore() > 70) {
+                        toast("签到人：" + user.user_info);
+                        addRecord(user.user_id);
+                    } else {
+                        toast("人脸不匹配，请重新拍照");
+                        resetCaptureButton();
                     }
-                };
-                //设置聚焦超时
-                mHandler.postDelayed(mRunnable, 3000);
+                } else {
+                    toast("对不起，未能成功识别");
+                    resetCaptureButton();
+                }
             }
-        }
-        return super.onTouchEvent(event);
+
+            @Override
+            public void onError(@NonNull Exception e) {
+                Log.e(TAG, "faceCheck failed", e);
+                toast("人脸识别请求失败，请检查网络");
+                resetCaptureButton();
+            }
+        });
     }
 
-
-    private Camera.AutoFocusCallback autoFocusCallback = new Camera.AutoFocusCallback() {
-        @Override
-        public void onAutoFocus(boolean success, Camera camera) {
-            isFoucing = false;
-            mOverCameraView.setFoucuing(false);
-            mOverCameraView.disDrawTouchFocusRect();
-            //停止聚焦超时回调
-//            mHandler.removeCallbacks(mRunnable);
+    private void addRecord(String sid) {
+        if (bean == null) {
+            toast("课程信息异常");
+            resetCaptureButton();
+            return;
         }
-    };
-    @OnClick({R.id.iv_back, R.id.camera})
-    public void onViewClicked(View view) {
-        switch (view.getId()) {
-            case R.id.iv_back:
-                finish();
-                break;
-            case R.id.camera:
-                takePhoto();
-                break;
+        String now = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.CHINA).format(new Date());
+        Map<String, String> params = new HashMap<>();
+        params.put("time", now);
+        params.put("kid", String.valueOf(bean.id));
+        params.put("sid", sid);
+
+        HttpHelper.postForm(Contance.getAddRecordUrl(), params, new HttpHelper.StringCallback() {
+            @Override
+            public void onSuccess(@NonNull String response) {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                ComResult result = new Gson().fromJson(response, ComResult.class);
+                if (result != null) {
+                    toast("签到成功");
+                }
+                resetCaptureButton();
+            }
+
+            @Override
+            public void onError(@NonNull Exception e) {
+                Log.e(TAG, "addRecord failed", e);
+                toast("写入签到记录失败");
+                resetCaptureButton();
+            }
+        });
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (cameraExecutor != null) {
+            cameraExecutor.shutdown();
         }
     }
 }
