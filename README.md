@@ -1,9 +1,28 @@
-# Android_SchoolSignAPP
-人脸识别校园上课打卡签到，采用百度云SDK可以用于毕业设计
-  基于安卓开发一个学生人脸识别课程考勤签到系统，主要是给学校老师方便统计自己上课的考勤情况。老师可以注册自己的账号，web端登录后可以添加和管理学生信息，学生信息里面包括了学生的人脸图像，添加的时候人脸照片会同步上传到百度智能云平台的人脸库，老师可以查询自己课程的考勤签到记录，也可以查询某个学生的签到记录；安卓端采用studio开发，手机端老师登录后可以选择自己的课程安排上课时间和地点，当上课的时候可以拿出手机拍摄学生的脸部图像，然后将学生人脸图像传给服务器端，服务器利用学生人脸数据提交给百度云的人脸搜索识别接口查询在学生人脸库里面是否存在，如果查询成功就可以登记该学生的考勤签到记录。 
-不懂的可以提issue
-![image](https://github.com/GoldBiao/Android_SchoolSignAPP/assets/82318104/c00253ee-84db-41fb-902d-5380ad62c88e)
-![image](https://github.com/GoldBiao/Android_SchoolSignAPP/assets/82318104/1fdf5630-f0d9-474a-8801-817260d9818c)
-![image](https://github.com/GoldBiao/Android_SchoolSignAPP/assets/82318104/b69c058a-8779-4115-97d7-afb80dea45d9)
+# 校园人脸识别签到系统（Android 16/17 + Spring Boot + Docker）
 
+包含教师端 Android App（`school_sign_app`）、后端与管理后台（`school_sign_server`）及数据库初始化脚本（`mysql/db_school_sign.sql`）。
 
+## 一、后端 + MySQL 一键启动（Docker Compose）
+
+确保本机已安装 Docker Desktop / Docker Engine：
+
+```bash
+# 1. 可选：复制环境变量模板并填入你的百度智能云人脸 API Key
+cp .env.example .env
+
+# 2. 一键拉起 MySQL 8.0（自动建库并导入 SQL）与 Spring Boot 后端
+docker compose up -d --build
+```
+
+启动完成后：
+- **管理后台网页**：打开浏览器访问 `http://localhost:8080/login.html`
+- **默认教师测试账号**：见 `mysql/db_school_sign.sql`（或直接在登录页注册新教师账号）
+- **停止服务**：`docker compose down`（加 `-v` 会同时清空数据库卷）
+
+## 二、Android 客户端安装与联调
+
+1. **直接下载 APK**：进入本仓库 GitHub **Actions** 页面，点击最新一次成功的 `CI - Server Tests & Android Debug APK` 构建，在底部 **Artifacts** 下载 `school-sign-debug-apk` 解压安装即可（适配 Android 8.0 ～ Android 16/17）。
+2. **本地开发**：用最新版 Android Studio（JDK 17）打开 `school_sign_app` 目录即可 Sync 并运行。
+3. **配置后端地址**：打开 App，在登录页点击 **“服务器地址设置”**，填入：
+   - 手机真机（同局域网）：`http://<电脑局域网IP>:8080/sign`
+   - Android 模拟器：`http://10.0.2.2:8080/sign`
