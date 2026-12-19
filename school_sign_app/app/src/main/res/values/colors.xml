@@ -3,4 +3,8 @@
     <color name="colorPrimary">#0085EA</color>
     <color name="colorPrimaryDark">#0085EA</color>
     <color name="colorAccent">#050D22</color>
+    <color name="white">#FFFFFF</color>
+    <color name="color_gray_1">#E5E5E5</color>
+    <color name="theme_color_red">#E53935</color>
+    <color name="redTab">#E53935</color>
 </resources>
