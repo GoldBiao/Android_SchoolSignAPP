@@ -11,6 +11,8 @@ baidu:
     api-key: ${BAIDU_FACE_API_KEY:YOUR_BAIDU_API_KEY}
     secret-key: ${BAIDU_FACE_SECRET_KEY:YOUR_BAIDU_SECRET_KEY}
     group-id: ${BAIDU_FACE_GROUP_ID:sign}
+    liveness-control: ${BAIDU_FACE_LIVENESS_CONTROL:NORMAL}
+    quality-control: ${BAIDU_FACE_QUALITY_CONTROL:NORMAL}
 
 spring:
   datasource:
@@ -25,8 +27,9 @@ spring:
       max-request-size: 20MB
   mvc:
     static-path-pattern: /**
-  resources:
-    static-locations: classpath:/META-INF/resources/,classpath:/resources/,classpath:/static/,classpath:/public/,file:${web.upload-path}/
+  web:
+    resources:
+      static-locations: classpath:/META-INF/resources/,classpath:/resources/,classpath:/static/,classpath:/public/,file:${web.upload-path}/
   jackson:
     date-format: yyyy-MM-dd HH:mm:ss
     timezone: GMT+8
