@@ -26,7 +26,9 @@ public final class SessionManager {
     public static void saveUser(@NonNull Context context, @NonNull Login.DataBean user) {
         SharedPreferences sp = context.getApplicationContext()
                 .getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
-        sp.edit().putString(KEY_USER_JSON, GSON.toJson(user)).apply();
+        com.google.gson.JsonObject obj = GSON.toJsonTree(user).getAsJsonObject();
+        obj.remove("pwd");
+        sp.edit().putString(KEY_USER_JSON, obj.toString()).apply();
     }
 
     @Nullable
